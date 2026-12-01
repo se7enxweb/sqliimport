@@ -27,6 +27,7 @@ Einstellung liest oder die Datenbank öffnet; nichts, was er schreibt, gehört d
 - [migrate-1x](#migrate-1x)
 - [tick](#tick)
 - [purge](#purge)
+- [move-notices](#move-notices)
 - [Das Skript von 1.x](#das-skript-von-1x)
 
 ## Die Befehle aufrufen: Benutzer und Siteaccess
@@ -437,6 +438,22 @@ PASS 0 runs would be removed
 $ ./console ext:sqliimport:purge --dry-run --days=30 -s admin
 PASS 0 runs would be removed
 ```
+
+## move-notices
+
+Kopiert die Hinweise der Tabelle `sqliimport_notice` einmal in die Benutzerbenachrichtigungen des Kernels (Exponential
+mit `expUserNotificationService`): ein Hinweis, dessen Benutzer die Benachrichtigung des Laufs schon hat, bleibt liegen,
+der Befehl darf also zweimal laufen. Die Kopien behalten Datum und Lesestatus und senden nichts (keine Mail, kein
+Browser-Hinweis). Ohne `--apply` zählt er nur. Er arbeitet auf der Datenbank seiner Siteaccess und sagt das; je
+Datenbank einmal laufen lassen. `sqliimport_notice` bleibt unverändert.
+
+```bash
+./console ext:sqliimport:move-notices -s admin            # nur zählen
+./console ext:sqliimport:move-notices --apply -s admin
+```
+
+Ausgabe: `PASS siteaccess admin (its database only; no other siteaccess was looked at): 12 notices, 12 would be
+copied, 0 already there`. Mit einem Kernel ohne Benutzerbenachrichtigungen endet er mit `FAIL` und ändert nichts.
 
 ## Das Skript von 1.x
 

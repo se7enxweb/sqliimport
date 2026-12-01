@@ -18,10 +18,40 @@
  * the dashboard of Imports shows a user's new ones, the run's page marks its notices as read, and the template fetch
  * function fetch( 'sqliimport', 'notices' ) gives them to any page (a bell in the header).
  * Dry runs and undo runs notify only their starter, never by mail.
+ *
+ * On a kernel with user notifications (expUserNotificationService, Exponential 6.0.15 and later) the notices are the
+ * kernel's: a run that ended becomes a notification of the type sqliimport.run_ended (source "sqliimport",
+ * reference "run:<id>"), shown in the kernel's bell and list, and this class reads, marks and removes them there. The
+ * table sqliimport_notice is then no longer written; bin/php/move-notices.php copies its rows once. On an older kernel
+ * everything stays as it was. When to notify (notify_when) is still decided here: the kernel only decides the channels.
  */
 class expImportNotifier
 {
     const WHEN = array( 'never', 'failed', 'errors', 'always' );
+
+    /** The type and source of the notices in the kernel's user notifications. */
+    const KERNEL_TYPE = 'sqliimport.run_ended';
+    const KERNEL_SOURCE = 'sqliimport';
+
+    /** @var bool|null tests set it to force (true) or forbid (false) the kernel's user notifications */
+    public static $kernel = null;
+
+    /** @var string the class of the kernel's service; tests put a recorder in its place */
+    public static $service = 'expUserNotificationService';
+
+    /** @return bool whether the notices go through the kernel's user notifications */
+    public static function usesKernel()
+    {
+        if ( self::$kernel !== null )
+            return (bool)self::$kernel;
+        return class_exists( 'expUserNotificationService' );
+    }
+
+    /** @return string the kernel reference of a run */
+    public static function reference( $runID )
+    {
+        return 'run:' . (int)$runID;
+    }
 
     /**
      * Whether a run's end is worth telling, for a setting.
@@ -85,7 +115,20 @@ class expImportNotifier
     /** Adds a notice of a run for a user (once per run and user). */
     public static function addNotice( expImportRun $run, $userID )
     {
-        if ( $userID < 1 || !expImportSchema::installed() )
+        if ( $userID < 1 )
+            return;
+        if ( self::usesKernel() )
+        {
+            // once per run and user, as before: the event key makes a second call a no-op
+            $ref = self::reference( $run->attribute( 'id' ) );
+            $service = self::$service;
+            $service::notify( self::KERNEL_TYPE, array( (int)$userID ),
+                                                array( 'run_id' => (int)$run->attribute( 'id' ), 'import_id' => (int)$run->attribute( 'import_id' ),
+                                                       'kind' => self::kindOf( (string)$run->attribute( 'status' ) ) ),
+                                                array( 'source' => self::KERNEL_SOURCE, 'reference' => $ref, 'eventKey' => $ref, 'notifyActor' => true ) );
+            return;
+        }
+        if ( !expImportSchema::installed() )
             return;
         $existing = eZPersistentObject::fetchObject( expImportNotice::definition(), null, array( 'run_id' => (int)$run->attribute( 'id' ), 'user_id' => (int)$userID ) );
         if ( $existing )
@@ -168,7 +211,11 @@ class expImportNotifier
      */
     public static function notices( $userID, $unseenOnly = true, $limit = 10 )
     {
-        if ( !expImportSchema::installed() || $userID < 1 )
+        if ( $userID < 1 )
+            return array();
+        if ( self::usesKernel() )
+            return self::kernelNotices( $userID, $unseenOnly, $limit );
+        if ( !expImportSchema::installed() )
             return array();
         $conds = array( 'user_id' => (int)$userID );
         if ( $unseenOnly )
@@ -188,7 +235,14 @@ class expImportNotifier
     /** @return int the number of a user's unseen notices */
     public static function unseenCount( $userID )
     {
-        if ( !expImportSchema::installed() || $userID < 1 )
+        if ( $userID < 1 )
+            return 0;
+        if ( self::usesKernel() )
+        {
+            $service = self::$service;
+            return (int)$service::count( (int)$userID, array( 'source' => self::KERNEL_SOURCE, 'state' => 'unread' ) );
+        }
+        if ( !expImportSchema::installed() )
             return 0;
         return (int)eZPersistentObject::count( expImportNotice::definition(), array( 'user_id' => (int)$userID, 'seen' => 0 ) );
     }
@@ -201,16 +255,120 @@ class expImportNotifier
      */
     public static function markSeen( $userID, $runID = 0 )
     {
-        if ( !expImportSchema::installed() || $userID < 1 )
+        if ( $userID < 1 )
+            return;
+        if ( self::usesKernel() )
+        {
+            $service = self::$service;
+            if ( $runID )
+                $service::markReadForReference( (int)$userID, self::KERNEL_SOURCE, self::reference( $runID ) );
+            else
+                $service::markAllRead( (int)$userID, array( 'source' => self::KERNEL_SOURCE ) );
+            return;
+        }
+        if ( !expImportSchema::installed() )
             return;
         expImport::db()->query( 'UPDATE sqliimport_notice SET seen = 1 WHERE user_id = ' . (int)$userID . ' AND seen = 0'
                                 . ( $runID ? ' AND run_id = ' . (int)$runID : '' ) );
     }
 
-    /** Removes the notices of runs (when runs are purged). */
+    /** Removes the notices of a run (when the run is purged), in the kernel and in the package's own table. */
     public static function removeForRun( $runID )
     {
+        $service = self::$service;
+        if ( self::usesKernel() )
+            $service::removeForReference( self::KERNEL_SOURCE, self::reference( $runID ) );
+        // rows written before the move to the kernel, or on an older kernel
         expImport::db()->query( 'DELETE FROM sqliimport_notice WHERE run_id = ' . (int)$runID );
+    }
+
+    /**
+     * Copies the rows of sqliimport_notice into the kernel's user notifications, once: a row whose user already has the
+     * run's notification (same type and event key) is left. Written directly, not through notify(), so an old notice
+     * neither mails nor shows a browser notice again and keeps its date and read state. sqliimport_notice stays as it
+     * is (a way back); a later release drops it.
+     *
+     * @param bool $apply false: only count
+     * @return array( 'total' => int, 'copied' => int, 'present' => int )
+     */
+    public static function moveToKernel( $apply )
+    {
+        $stats = array( 'total' => 0, 'copied' => 0, 'present' => 0 );
+        if ( !class_exists( 'expUserNotification' ) || !expImportSchema::installed() )
+            return $stats;
+        foreach ( eZPersistentObject::fetchObjectList( expImportNotice::definition(), null, null, array( 'id' => 'asc' ) ) as $n )
+        {
+            $stats['total']++;
+            $ref = self::reference( $n->attribute( 'run_id' ) );
+            $conds = array( 'owner_id' => (int)$n->attribute( 'user_id' ), 'type' => self::KERNEL_TYPE, 'event_key' => $ref );
+            if ( eZPersistentObject::fetchObject( expUserNotification::definition(), null, $conds ) )
+            {
+                $stats['present']++;
+                continue;
+            }
+            $stats['copied']++;
+            if ( !$apply )
+                continue;
+            $seen = (bool)$n->attribute( 'seen' );
+            $row = new expUserNotification( array_merge( $conds, array(
+                'source' => self::KERNEL_SOURCE, 'reference' => $ref, 'contentobject_id' => 0,
+                'data' => json_encode( array( 'run_id' => (int)$n->attribute( 'run_id' ), 'import_id' => (int)$n->attribute( 'import_id' ),
+                                              'kind' => (string)$n->attribute( 'kind' ) ) ),
+                'created' => (int)$n->attribute( 'created' ), 'is_pending' => $seen ? 0 : 1,
+                'read_at' => $seen ? (int)$n->attribute( 'created' ) : 0, 'listed' => 1, 'browser_pending' => 0 ) ) );
+            $row->store();
+        }
+        return $stats;
+    }
+
+    /**
+     * A user's notices from the kernel's user notifications, in the shape of notices().
+     *
+     * @param int $userID
+     * @param bool $unseenOnly
+     * @param int $limit
+     * @return array
+     */
+    protected static function kernelNotices( $userID, $unseenOnly, $limit )
+    {
+        $filter = array( 'source' => self::KERNEL_SOURCE, 'type' => self::KERNEL_TYPE, 'state' => $unseenOnly ? 'unread' : 'all' );
+        $out = array();
+        $service = self::$service;
+        foreach ( (array)$service::find( (int)$userID, $filter, 0, (int)$limit ) as $n )
+        {
+            $row = self::kernelRow( $n );
+            if ( $row === null )
+                continue;
+            $import = $row['import_id'] ? expImportDefinition::fetch( $row['import_id'] ) : null;
+            $row['import'] = $import ? (string)$import->attribute( 'name' ) : '';
+            $out[] = $row;
+        }
+        return $out;
+    }
+
+    /**
+     * One kernel notification as a notice row (without the import's name), or null when it is not a run's.
+     *
+     * @param eZPersistentObject|array $n
+     * @return array|null
+     */
+    public static function kernelRow( $n )
+    {
+        $get = function ( $key ) use ( $n )
+        {
+            if ( is_array( $n ) )
+                return isset( $n[$key] ) ? $n[$key] : null;
+            return $n->hasAttribute( $key ) ? $n->attribute( $key ) : null;
+        };
+        $data = $get( 'data' );
+        if ( is_string( $data ) )
+            $data = json_decode( $data, true );
+        if ( !is_array( $data ) || empty( $data['run_id'] ) )
+            return null;
+        return array( 'id' => (int)$get( 'id' ), 'run_id' => (int)$data['run_id'],
+                      'import_id' => isset( $data['import_id'] ) ? (int)$data['import_id'] : 0, 'import' => '',
+                      'kind' => isset( $data['kind'] ) ? (string)$data['kind'] : '', 'created' => (int)$get( 'created' ),
+                      'seen' => !(bool)$get( 'is_pending' ), 'url' => '/sqliimport/run/' . (int)$data['run_id'] );
     }
 }
 

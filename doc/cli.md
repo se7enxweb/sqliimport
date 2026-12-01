@@ -26,6 +26,7 @@ tables are missing.
 - [migrate-1x](#migrate-1x)
 - [tick](#tick)
 - [purge](#purge)
+- [move-notices](#move-notices)
 - [The 1.x script](#the-1x-script)
 
 ## Running the commands: user and siteaccess
@@ -431,6 +432,22 @@ PASS 0 runs would be removed
 $ ./console ext:sqliimport:purge --dry-run --days=30 -s admin
 PASS 0 runs would be removed
 ```
+
+## move-notices
+
+Copies the notices of the table `sqliimport_notice` into the kernel's user notifications (Exponential with
+`expUserNotificationService`), once: a notice whose user already has the run's notification is left, so the command
+can run twice. The copies keep their date and read state and send nothing (no mail, no browser notice). Without
+`--apply` it only counts. It works on the database of its siteaccess and says so; run it once per database.
+`sqliimport_notice` is not changed.
+
+```bash
+./console ext:sqliimport:move-notices -s admin            # only count
+./console ext:sqliimport:move-notices --apply -s admin
+```
+
+Output: `PASS siteaccess admin (its database only; no other siteaccess was looked at): 12 notices, 12 would be
+copied, 0 already there`. On a kernel without user notifications it ends with `FAIL` and changes nothing.
 
 ## The 1.x script
 

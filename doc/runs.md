@@ -335,6 +335,25 @@ On an older kernel, a page can show the notices with the template fetch function
 
 The notices live in the table `sqliimport_notice` and go with their run when it is purged.
 
+**On a kernel with user notifications.** Exponential's kernel has its own user notifications (the service
+`expUserNotificationService`, a bell of its own in the header, a list page `usernotification/list`, channels such as
+e-mail per siteaccess). When the kernel has them, the notices of runs go there:
+
+- a run that ended becomes a notification of the type `sqliimport.run_ended` (source `sqliimport`, reference
+  `run:<id>`, once per run and user), with the run's and the import's ids and how it ended, never a name;
+- **Tell when a run** and the notice for the starter decide, as before, whether one is made; which channels it goes to
+  is the kernel's subscription, by default the bell only (`settings/usernotification.ini.append.php`;
+  `Channels[sqliimport.run_ended]=system;email` in a siteaccess's own file adds the mail);
+- the dashboard's **New since you last looked**, opening a run's page, **Mark all as read**, purging a run and the
+  template fetch `fetch( 'sqliimport', 'notices' )` work as before, on the kernel's notifications;
+- the extension's own bell prints nothing, because the kernel's bell shows the runs with every other notification:
+  never two bells;
+- the e-mail addresses of an import still get their mail from the extension.
+
+The notices written before (table `sqliimport_notice`) are copied once with
+`./console ext:sqliimport:move-notices --apply` ([cli.md](cli.md#move-notices)); the table stays as it is, so going
+back to an older kernel loses nothing. On an older kernel everything stays as described above.
+
 ## Retention
 
 Ended runs older than `[RunSettings] KeepDays` (90 by default) are removed with their rows, log and files by the

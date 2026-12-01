@@ -108,7 +108,9 @@ jeder Aufruf wird in `sqliimport_trigger_call` vermerkt: [triggers.md](triggers.
 ## Hinweis
 
 Ein Hinweis (Tabelle `sqliimport_notice`) sagt dem Benutzer, der einen Lauf gestartet hat, wie er endete: auf der
-Übersicht und in der Glocke der Kopfzeile, bis er gesehen ist ([runs.md](runs.md#benachrichtigungen)).
+Übersicht und in der Glocke der Kopfzeile, bis er gesehen ist ([runs.md](runs.md#benachrichtigungen)). Mit einem Kernel
+mit Benutzerbenachrichtigungen ist er eine Benachrichtigung des Kernels (Art `sqliimport.run_ended`), gezeigt in dessen
+Glocke.
 
 ## Wie die Teile zusammenhängen: Import #132
 
