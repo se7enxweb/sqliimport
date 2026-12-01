@@ -346,8 +346,11 @@ e-mail per siteaccess). When the kernel has them, the notices of runs go there:
   `Channels[sqliimport.run_ended]=system;email` in a siteaccess's own file adds the mail);
 - the dashboard's **New since you last looked**, opening a run's page, **Mark all as read**, purging a run and the
   template fetch `fetch( 'sqliimport', 'notices' )` work as before, on the kernel's notifications;
-- the extension's own bell prints nothing, because the kernel's bell shows the runs with every other notification:
-  never two bells;
+- the extension's own bell prints nothing for a user who may use the kernel's bell (policy `usernotification/use`),
+  because that bell shows the runs with every other notification: never two bells; a user without that policy keeps
+  the extension's bell;
+- until the kernel's tables are in the database (`./console exp:upgrade --apply`), the notices stay in
+  `sqliimport_notice`, so none is lost while a site upgrades;
 - the e-mail addresses of an import still get their mail from the extension.
 
 The notices written before (table `sqliimport_notice`) are copied once with

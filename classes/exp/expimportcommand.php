@@ -298,6 +298,11 @@ class expImportCommand
             $this->cli->error( 'FAIL this kernel has no user notifications (expUserNotificationService, Exponential 6.0.15 and later): nothing to move to' );
             return 1;
         }
+        if ( !expImportNotifier::usesKernel() )
+        {
+            $this->cli->error( 'FAIL the table expusernotif of the kernel\'s user notifications is missing in this database: run ./console exp:upgrade --apply first' );
+            return 1;
+        }
         $apply = !empty( $this->options['apply'] );
         $access = $GLOBALS['eZCurrentAccess']['name'] ?? '';
         $stats = expImportNotifier::moveToKernel( $apply );

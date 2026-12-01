@@ -39,12 +39,34 @@ class expImportNotifier
     /** @var string the class of the kernel's service; tests put a recorder in its place */
     public static $service = 'expUserNotificationService';
 
-    /** @return bool whether the notices go through the kernel's user notifications */
+    /**
+     * Whether the notices go through the kernel's user notifications: the kernel has the service and its table is in
+     * this database. A kernel whose code is new but whose database is not upgraded yet (exp:upgrade) keeps the
+     * package's own table, so no notice is lost in between. Asked once per request.
+     *
+     * @return bool
+     */
     public static function usesKernel()
     {
         if ( self::$kernel !== null )
             return (bool)self::$kernel;
-        return class_exists( 'expUserNotificationService' );
+        static $uses = null;
+        if ( $uses === null )
+        {
+            $uses = false;
+            if ( class_exists( 'expUserNotificationService' ) )
+            {
+                try
+                {
+                    $uses = array_key_exists( 'expusernotif', (array)eZDB::instance()->eZTableList() );
+                }
+                catch ( Exception $e )
+                {
+                    eZDebug::writeWarning( 'the tables of the kernel\'s user notifications could not be listed: ' . $e->getMessage(), __METHOD__ );
+                }
+            }
+        }
+        return $uses;
     }
 
     /** @return string the kernel reference of a run */

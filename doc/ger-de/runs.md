@@ -374,8 +374,11 @@ E-Mail je Siteaccess). Hat der Kernel sie, gehen die Hinweise der Läufe dorthin
 - **New since you last looked** auf der Übersicht, das Öffnen der Seite eines Laufs, **Mark all as read**, das
   Bereinigen eines Laufs und die Abruffunktion `fetch( 'sqliimport', 'notices' )` wirken wie bisher, auf den
   Benachrichtigungen des Kernels;
-- die eigene Glocke der Erweiterung zeigt nichts, weil die Glocke des Kernels die Läufe mit allen anderen
-  Benachrichtigungen zeigt: nie zwei Glocken;
+- die eigene Glocke der Erweiterung zeigt nichts für einen Benutzer, der die Glocke des Kernels benutzen darf
+  (Richtlinie `usernotification/use`), weil diese die Läufe mit allen anderen Benachrichtigungen zeigt: nie zwei
+  Glocken; ein Benutzer ohne diese Richtlinie behält die Glocke der Erweiterung;
+- solange die Tabellen des Kernels nicht in der Datenbank sind (`./console exp:upgrade --apply`), bleiben die Hinweise
+  in `sqliimport_notice`, beim Aktualisieren einer Site geht also keiner verloren;
 - die E-Mail-Adressen eines Imports bekommen ihre Mail weiter von der Erweiterung.
 
 Die vorher geschriebenen Hinweise (Tabelle `sqliimport_notice`) kopiert `./console ext:sqliimport:move-notices --apply`

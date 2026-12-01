@@ -122,7 +122,8 @@ class NotifierTest extends TestCase
     {
         $root = dirname( __DIR__, 2 );
         $tpl = (string)file_get_contents( $root . '/design/admin4/templates/sqliimport/header_bell.tpl' );
-        $this->assertStringContainsString( "|contains( 'usernotification/header_bell.tpl' )|not}", $tpl );
+        $this->assertStringContainsString( "|contains( 'usernotification/header_bell.tpl' )|not,", $tpl );
+        $this->assertStringContainsString( "hash( 'module', 'usernotification', 'function', 'use' ) )|not )}", $tpl, 'a user without the kernel bell keeps this one' );
         $ini = (string)file_get_contents( $root . '/settings/usernotification.ini.append.php' );
         $this->assertMatchesRegularExpression( '/^List\[\]=sqliimport\.run_ended$/m', $ini );
         $this->assertMatchesRegularExpression( '/^\[Type_sqliimport\.run_ended\]\nClass=expImportRunEndedType$/m', $ini );
