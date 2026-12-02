@@ -8,7 +8,7 @@
         "source": "https://github.com/se7enxweb/sqliimport",
         "docs": "https://github.com/se7enxweb/sqliimport/tree/master/doc"
     },
-    "type": "ezpublish-legacy-extension",
+    "type": "exponential-extension",
     "license": "GPL-2.0-only",
     "authors": [
         {
@@ -36,7 +36,7 @@
         "ext-mbstring": "*",
         "ext-xmlreader": "*",
         "ext-dom": "*",
-        "se7enxweb/exponential-legacy-installer": "*",
+        "se7enxweb/exponential-legacy-installer": "^2.2.6",
         "se7enxweb/expqueue": "~0.1.5",
         "se7enxweb/expui": "^1.0.0.14"
     },
@@ -51,6 +51,7 @@
     },
     "extra": {
         "installer-name": "sqliimport",
+        "exponential-extension-name": "sqliimport",
         "ezpublish-legacy-extension-name": "sqliimport"
     }
 }
