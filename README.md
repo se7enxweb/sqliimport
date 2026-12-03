@@ -139,3 +139,5 @@ GNU General Public License v2.0. See [doc/LICENSE](doc/LICENSE).
 
 SQLI Import was written by Jérôme Vieilledent at SQLi Agency in 2010, with Oracle support by Simone Tellini and
 contributions from its community. 7x maintains it for Exponential since 2024 and wrote release 2.
+
+**Official status:** Officially Supported for Exponential 6.

@@ -50,6 +50,7 @@
         "lolautruche/sqliimport": "self.version"
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "installer-name": "sqliimport",
         "exponential-extension-name": "sqliimport",
         "ezpublish-legacy-extension-name": "sqliimport"
