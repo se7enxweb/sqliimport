@@ -128,3 +128,26 @@ class expAiText
     /** @return string */
     public static function stripReasoning( $text ) { return ''; }
 }
+/** The kernel's user notifications (Exponential 6.0.15 and later), as far as this package uses them. */
+interface expUserNotificationType
+{
+    /** @return string */
+    public function label();
+    /** @return string */
+    public function title( $notification, expUserNotificationView $view );
+    /** @return string */
+    public function text( $notification, expUserNotificationView $view );
+    /** @return string|null */
+    public function url( $notification, expUserNotificationView $view );
+    /** @return string */
+    public function outwardText( array $event );
+    /** @return string */
+    public function mailSubject( $notification, expUserNotificationView $view );
+    /** @return string */
+    public function mailText( $notification, expUserNotificationView $view );
+}
+abstract class expUserNotificationBaseType implements expUserNotificationType
+{
+    public function mailSubject( $notification, expUserNotificationView $view ) { return ''; }
+    public function mailText( $notification, expUserNotificationView $view ) { return ''; }
+}

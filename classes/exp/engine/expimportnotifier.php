@@ -311,7 +311,7 @@ class expImportNotifier
      * is (a way back); a later release drops it.
      *
      * @param bool $apply false: only count
-     * @return array( 'total' => int, 'copied' => int, 'present' => int )
+     * @return array{total: int, copied: int, present: int}
      */
     public static function moveToKernel( $apply )
     {
