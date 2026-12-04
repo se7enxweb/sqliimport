@@ -107,7 +107,8 @@ keys are in `sqliimport_trigger_key` (only a hash of each key), and every call i
 ## Notice
 
 A notice (table `sqliimport_notice`) tells the user who started a run how it ended: on the dashboard and in the bell
-of the header, until it is seen ([runs.md](runs.md#notifications)).
+of the header, until it is seen ([runs.md](runs.md#notifications)). On a kernel with user notifications it is a
+notification of the kernel's (type `sqliimport.run_ended`), shown in the kernel's bell.
 
 ## How the parts relate: import #132
 

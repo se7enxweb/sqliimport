@@ -362,6 +362,29 @@ Mit einem älteren Kernel kann eine Seite die Hinweise über die Abruffunktion d
 
 Die Hinweise liegen in der Tabelle `sqliimport_notice` und gehen mit ihrem Lauf, wenn er bereinigt wird.
 
+**Mit einem Kernel mit Benutzerbenachrichtigungen.** Der Kernel von Exponential hat eigene Benutzerbenachrichtigungen
+(den Dienst `expUserNotificationService`, eine eigene Glocke im Kopf, eine Liste `usernotification/list`, Kanäle wie
+E-Mail je Siteaccess). Hat der Kernel sie, gehen die Hinweise der Läufe dorthin:
+
+- ein beendeter Lauf wird eine Benachrichtigung der Art `sqliimport.run_ended` (Quelle `sqliimport`, Bezug
+  `run:<id>`, einmal je Lauf und Benutzer), mit den IDs von Lauf und Import und wie er endete, nie mit einem Namen;
+- **Tell when a run** und der Hinweis für den Starter entscheiden wie bisher, ob eine entsteht; über welche Kanäle sie
+  geht, ist das Abo des Kernels, als Vorgabe nur die Glocke (`settings/usernotification.ini.append.php`;
+  `Channels[sqliimport.run_ended]=system;email` in der eigenen Datei einer Siteaccess nimmt die Mail dazu);
+- **New since you last looked** auf der Übersicht, das Öffnen der Seite eines Laufs, **Mark all as read**, das
+  Bereinigen eines Laufs und die Abruffunktion `fetch( 'sqliimport', 'notices' )` wirken wie bisher, auf den
+  Benachrichtigungen des Kernels;
+- die eigene Glocke der Erweiterung zeigt nichts für einen Benutzer, der die Glocke des Kernels benutzen darf
+  (Richtlinie `usernotification/use`), weil diese die Läufe mit allen anderen Benachrichtigungen zeigt: nie zwei
+  Glocken; ein Benutzer ohne diese Richtlinie behält die Glocke der Erweiterung;
+- solange die Tabellen des Kernels nicht in der Datenbank sind (`./console exp:upgrade --apply`), bleiben die Hinweise
+  in `sqliimport_notice`, beim Aktualisieren einer Site geht also keiner verloren;
+- die E-Mail-Adressen eines Imports bekommen ihre Mail weiter von der Erweiterung.
+
+Die vorher geschriebenen Hinweise (Tabelle `sqliimport_notice`) kopiert `./console ext:sqliimport:move-notices --apply`
+einmal ([cli.md](cli.md#move-notices)); die Tabelle bleibt, wie sie ist, ein Zurück auf einen älteren Kernel verliert
+also nichts. Mit einem älteren Kernel bleibt alles wie oben beschrieben.
+
 ## Aufbewahrung
 
 Beendete Läufe, die älter als `[RunSettings] KeepDays` (Vorgabe 90) sind, entfernt der Cron-Teil samt Zeilen,

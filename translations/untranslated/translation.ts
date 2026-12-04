@@ -1159,6 +1159,10 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Import run ended</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Import notifications</source>
         <translation type="unfinished"></translation>
     </message>

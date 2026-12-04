@@ -1296,6 +1296,10 @@
         <translation>Créer les imports choisis (désactivés)</translation>
     </message>
     <message>
+        <source>Import run ended</source>
+        <translation>Exécution d&apos;import terminée</translation>
+    </message>
+    <message>
         <source>Import notifications</source>
         <translation>Notifications d&apos;import</translation>
     </message>

@@ -1159,6 +1159,10 @@
         <translation>Die gewählten Importe anlegen (deaktiviert)</translation>
     </message>
     <message>
+        <source>Import run ended</source>
+        <translation>Import-Lauf beendet</translation>
+    </message>
+    <message>
         <source>Import notifications</source>
         <translation>Import-Benachrichtigungen</translation>
     </message>

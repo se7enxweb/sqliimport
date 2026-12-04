@@ -1296,6 +1296,10 @@
         <translation>Crear las importaciones elegidas (desactivadas)</translation>
     </message>
     <message>
+        <source>Import run ended</source>
+        <translation>Ejecución de importación terminada</translation>
+    </message>
+    <message>
         <source>Import notifications</source>
         <translation>Notificaciones de importación</translation>
     </message>

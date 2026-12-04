@@ -66,6 +66,8 @@ class expImportCommand
             'tick' => array( 'One round of the cron part: due schedules, 1.x pending imports, ended jobs, purge.', '', array() ),
             'purge' => array( 'Removes ended runs older than [RunSettings] KeepDays with their rows, log and files.', '[days:][dry-run]',
                               array( 'days' => 'older than this many days', 'dry-run' => 'only count' ) ),
+            'move-notices' => array( 'Copies the notices of sqliimport_notice into the kernel\'s user notifications, once (reports only without --apply).', '[apply]',
+                                     array( 'apply' => 'write the copy (without it, nothing is changed)' ) ),
         );
     }
 
@@ -286,6 +288,28 @@ class expImportCommand
         $dry = !empty( $this->options['dry-run'] );
         $n = expImportScheduler::purge( $days, $dry );
         $this->cli->output( 'PASS ' . $n . ' runs ' . ( $dry ? 'would be removed' : 'removed' ) );
+        return 0;
+    }
+
+    protected function cmdMoveNotices()
+    {
+        if ( !class_exists( 'expUserNotification' ) )
+        {
+            $this->cli->error( 'FAIL this kernel has no user notifications (expUserNotificationService, Exponential 6.0.15 and later): nothing to move to' );
+            return 1;
+        }
+        if ( !expImportNotifier::usesKernel() )
+        {
+            $this->cli->error( 'FAIL the table expusernotif of the kernel\'s user notifications is missing in this database: run ./console exp:upgrade --apply first' );
+            return 1;
+        }
+        $apply = !empty( $this->options['apply'] );
+        $access = $GLOBALS['eZCurrentAccess']['name'] ?? '';
+        $stats = expImportNotifier::moveToKernel( $apply );
+        $this->cli->output( sprintf( 'PASS siteaccess %s (its database only; no other siteaccess was looked at): %d notices, %d %s, %d already there',
+                                     $access, $stats['total'], $stats['copied'], $apply ? 'copied' : 'would be copied', $stats['present'] ) );
+        if ( !$apply && $stats['copied'] > 0 )
+            $this->cli->output( 'NOTE nothing was changed; run again with --apply to copy' );
         return 0;
     }
 
