@@ -57,7 +57,7 @@ it. Everything is done in the administration, without PHP or the command line. I
 
 ## Requirements
 
-- Exponential 6.0.14 or later, PHP 8.0 to 8.5 (`json`, `mbstring`, `dom`, `xmlreader`). The data table target,
+- Exponential 6.0.14 or later, PHP 8.0 to 8.6 (`json`, `mbstring`, `dom`, `xmlreader`). The data table target,
   named SQL connections, the secret store and the transfer registry (the Imports entries of Export, CIE and the
   run history) need Exponential 6.0.15; on 6.0.14 they are left out and everything else works.
 - The extensions **expqueue** (the job queue, with its cron part or systemd worker) and **expui**.
@@ -129,7 +129,7 @@ phpcs                       # code style of the 2.x code (phpcs.xml.dist)
 ```
 
 The integration tests run against a throwaway installation with the job queue (see doc/troubleshooting.md). GitHub
-Actions runs the unit tests, PHPStan and phpcs on PHP 8.0 to 8.5 for every push.
+Actions runs the unit tests, PHPStan and phpcs on PHP 8.0 to 8.6 for every push.
 
 ## License
 
