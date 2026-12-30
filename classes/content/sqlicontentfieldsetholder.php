@@ -228,9 +228,7 @@ class SQLIContentFieldsetHolder implements ArrayAccess, Iterator
             $translatedDataMap = $this->contentObject->fetchDataMap( $versionNumber, $lang );
         }
         
-        $version->setAttribute( 'initial_language_id', $language->attribute( 'id' ) );
-        $version->updateLanguageMask();
-        $version->store();
+        self::setVersionLanguage( $version, $this->contentObject, $language );
         
         $db->commit();
         
@@ -238,6 +236,32 @@ class SQLIContentFieldsetHolder implements ArrayAccess, Iterator
         $set->setLanguage( $lang );
         $this->fieldsets[$lang] = $set;
         $this->initIterator();
+    }
+    
+    /**
+     * Sets the language a version is made for, as eZContentObject::createNewVersionIn() does for a new one. A draft
+     * that is there already gets it here.
+     * A language beyond the 62 of the language mask (Exponential 6.0.15 and later) is never the main language of a
+     * version: the version has the one of the object, and the table of these languages says which one it was made for.
+     * @param eZContentObjectVersion $version
+     * @param eZContentObject $object
+     * @param eZContentLanguage $language
+     */
+    public static function setVersionLanguage( $version, $object, $language )
+    {
+        $knowsExtraLanguages = method_exists( $language, 'isExtra' );
+        $isExtra = $knowsExtraLanguages && $language->isExtra();
+        $languageID = $language->attribute( 'id' );
+        
+        $version->setAttribute( 'initial_language_id', $isExtra ? $object->attribute( 'initial_language_id' ) : $languageID );
+        $version->updateLanguageMask();
+        if ( $knowsExtraLanguages )
+        {
+            // 0: made for none of them, also where the draft was made for one before
+            expContentTranslation::store( $object->attribute( 'id' ), $version->attribute( 'version' ),
+                                          $version->languageSet()->extraIDs(), $isExtra ? $languageID : 0 );
+        }
+        $version->store();
     }
     
     /**

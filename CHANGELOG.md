@@ -5,6 +5,7 @@ is in [doc/CHANGELOG](doc/CHANGELOG).
 
 ## Unreleased
 
+- Fixed: A translation imported in one of the languages beyond the 62 of the language mask is stored as the kernel stores it: the version keeps the main language of the object. With up to 62 languages the same is stored as before.
 - Added: On a kernel with user notifications (`expUserNotificationService`, Exponential 6.0.15 and later) the notices of runs that ended are the kernel's: type `sqliimport.run_ended` (`settings/usernotification.ini.append.php`, class `expImportRunEndedType`), shown in the kernel's bell and list; the dashboard, the run page, Mark all as read, purging and `fetch( 'sqliimport', 'notices' )` work on them, and the extension's own bell prints nothing (never two bells). When to notify stays the import's setting; the channels are the kernel's subscription (default: the bell). On an older kernel nothing changes.
 - Added: `./console ext:sqliimport:move-notices [--apply]` copies the rows of `sqliimport_notice` into the kernel's notifications once, with their date and read state, sending nothing.
 
