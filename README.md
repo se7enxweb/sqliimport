@@ -141,3 +141,9 @@ SQLI Import was written by Jérôme Vieilledent at SQLi Agency in 2010, with Ora
 contributions from its community. 7x maintains it for Exponential since 2024 and wrote release 2.
 
 **Official status:** Officially Supported for Exponential 6.
+
+## Copyright
+
+Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+
+The copyright notices of the original authors stay valid.
